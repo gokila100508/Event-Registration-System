@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Event Registration System</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+font-family:Arial,sans-serif;min-height:100vh;display:flex;
+align-items:center;justify-content:center;padding:25px;color:white;
+background:radial-gradient(circle at 15% 20%,#273e8a,transparent 35%),
+radial-gradient(circle at 85% 80%,#632b91,transparent 35%),
+linear-gradient(135deg,#080e20,#101b36,#17102c)
+}
+.container{width:100%;max-width:460px}
+h1{text-align:center;font-size:28px;margin-bottom:25px}
+.card{
+background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);
+backdrop-filter:blur(18px);border-radius:20px;padding:30px;
+box-shadow:0 15px 45px rgba(0,0,0,.3)
+}
+.field{margin-bottom:16px}
+input,select{
+width:100%;height:52px;padding:0 15px;border-radius:10px;
+border:1px solid #ddd;outline:none;font-size:16px;
+background:#f7f8fc;color:#182033
+}
+button{
+width:100%;height:50px;border:0;border-radius:10px;
+font-size:16px;font-weight:bold;cursor:pointer;margin-top:5px
+}
+button:hover{opacity:.9}
+button:disabled{opacity:.6}
+.register-btn,.success-btn{
+background:linear-gradient(90deg,#2563eb,#7c3aed);color:white
+}
+.exit-btn{
+margin-top:12px;color:#e5e7eb;
+background:rgba(255,255,255,.08);
+border:1px solid rgba(255,255,255,.25)
+}
+.hidden{display:none!important}
+.message{text-align:center;margin-top:15px;font-size:14px}
+.success{text-align:center}
+.success h2{color:#86efac;margin-bottom:12px}
+.count-box{
+margin:25px 0;padding:20px;background:rgba(255,255,255,.1);
+border-radius:15px
+}
+.count-number{font-size:42px;font-weight:bold;color:#93c5fd}
+@media(max-width:500px){
+h1{font-size:23px}.card{padding:22px}
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Event Registration System</h1>
+
+<div class="card" id="registrationCard">
+<form id="registrationForm">
+
+<div class="field">
+<input type="text" id="name" placeholder="Your Name"
+maxlength="150" required>
+</div>
+
+<div class="field">
+<select id="department" required>
+<option value="">Select Department</option>
+<option>CSE</option><option>EEE</option><option>ECE</option>
+<option>AI&amp;DS</option><option>MECH</option>
+<option>CIVIL</option><option>AI&amp;ML</option><option>IT</option>
+</select>
+</div>
+
+<div class="field">
+<select id="event" required>
+<option value="">Select Event</option>
+<option>Hack Thiruvizha</option>
+<option>Tech Sangamam</option>
+<option>Code Yuddham</option>
+<option>Innovathon</option>
+<option>Robo Kummi</option>
+<option>Pixel Fest</option>
+<option value="Others">Others</option>
+</select>
+</div>
+
+<div class="field hidden" id="otherEventField">
+<input type="text" id="otherEvent"
+placeholder="Enter event name" maxlength="150">
+</div>
+
+<div class="field">
+<select id="gender" required>
+<option value="">Select Gender</option>
+<option>Male</option><option>Female</option><option>Others</option>
+</select>
+</div>
+
+<button type="submit" class="register-btn" id="registerBtn">
+Register
+</button>
+
+<button type="button" class="exit-btn" id="exitBtn">
+Exit
+</button>
+
+<p class="message" id="message"></p>
+</form>
+</div>
+
+<div class="card success hidden" id="successCard">
+<h2>Registration Successful!</h2>
+<p>Your details have been saved.</p>
+
+<div class="count-box">
+<p>Total Registered Students</p>
+<div class="count-number" id="totalCount">0</div>
+</div>
+
+<button class="success-btn" id="anotherBtn">
+Register Another Student
+</button>
+
+<button class="exit-btn" id="successExitBtn">Exit</button>
+</div>
+
+<div class="card hidden success" id="exitCard">
+<h2>Thank You!</h2>
+<p>You have exited the registration page.</p>
+</div>
+</div>
+
+<script>
+const form=document.getElementById("registrationForm");
+const eventSelect=document.getElementById("event");
+const otherField=document.getElementById("otherEventField");
+const otherInput=document.getElementById("otherEvent");
+const message=document.getElementById("message");
+const registerBtn=document.getElementById("registerBtn");
+const registrationCard=document.getElementById("registrationCard");
+const successCard=document.getElementById("successCard");
+const exitCard=document.getElementById("exitCard");
+
+eventSelect.addEventListener("change",()=>{
+const isOther=eventSelect.value==="Others";
+otherField.classList.toggle("hidden",!isOther);
+otherInput.required=isOther;
+if(!isOther)otherInput.value="";
+});
+
+form.addEventListener("submit",async(e)=>{
+e.preventDefault();
+message.textContent="";
+registerBtn.disabled=true;
+registerBtn.textContent="Registering...";
+
+const data={
+name:document.getElementById("name").value.trim(),
+dept:document.getElementById("department").value,
+event:eventSelect.value==="Others"
+?otherInput.value.trim():eventSelect.value,
+gender:document.getElementById("gender").value
+};
+
+if(!data.name||!data.dept||!data.event||!data.gender){
+message.textContent="Please fill all fields.";
+registerBtn.disabled=false;
+registerBtn.textContent="Register";
+return;
+}
+
+try{
+const response=await fetch("/register",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify(data)
+});
+
+const result=await response.json();
+if(!response.ok)throw new Error(result.message||"Registration failed");
+
+document.getElementById("totalCount").textContent=result.totalCount;
+registrationCard.classList.add("hidden");
+successCard.classList.remove("hidden");
+
+}catch(error){
+message.textContent=error.message||"Server connection failed";
+}finally{
+registerBtn.disabled=false;
+registerBtn.textContent="Register";
+}
+});
+
+document.getElementById("anotherBtn").addEventListener("click",()=>{
+form.reset();
+otherField.classList.add("hidden");
+otherInput.required=false;
+message.textContent="";
+successCard.classList.add("hidden");
+registrationCard.classList.remove("hidden");
+});
+
+function confirmExit(){
+if(confirm("Are you sure you want to exit?")){
+registrationCard.classList.add("hidden");
+successCard.classList.add("hidden");
+exitCard.classList.remove("hidden");
+}
+}
+
+document.getElementById("exitBtn").addEventListener("click",confirmExit);
+document.getElementById("successExitBtn").addEventListener("click",confirmExit);
+</script>
+</body>
+</html>
